@@ -9,7 +9,7 @@ import { api } from '../lib/api.js'
 import { todayISO, uid } from '../lib/format.js'
 import { EXIDX } from '../lib/exercises.js'
 import { effectiveRoutine } from '../lib/history.js'
-import { buildPlanBundle } from '../lib/plan-share.js'
+import CoachWeek from '../components/CoachWeek.jsx'
 
 import { MealForm, MealSchedule } from '../components/MealEditor.jsx'
 
@@ -26,8 +26,6 @@ export default function Planner({ selected = "", workouts = false }) {
   const [editing, edit] = useState(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const [loads,setLoads] = useState({})
-  const [routineId, setRoutine] = useState('')
   const member = team.members?.find(m => m.id === selected)
   const assignments = member?.assignments || team.assignments || []
   const personal = member ? [] : S.meals || []
@@ -42,7 +40,6 @@ export default function Planner({ selected = "", workouts = false }) {
   const order = [...new Set([...slots, ...(team.coachSlots || [])])]
   const meals = orderedMeals(items, order)
   const dates = [...new Set([...personal, ...assignments, ...orphaned].filter(i => (i.kind === 'workout') === workouts).map(i => i.date))].sort()
-  const routine = S.routines.find(r => r.id === routineId)
 
   async function request(action, fields = {}) {
     setBusy(true)
@@ -115,7 +112,6 @@ export default function Planner({ selected = "", workouts = false }) {
       {connected && <Button size="sm" onClick={() => request()}>Refresh</Button>}</div>
     <PlanTabs meals={!workouts}/></>}
     {!dashboard && !workouts && <Goals />}
-    {member && <Targets member={member} save={request} busy={busy}/>}
     {!embedded && team.targets && <div className="card"><b>Coach targets</b>
       {team.targets.weight} {team.targets.unit} · {team.targets.kcal} kcal · {team.targets.protein} g protein
       <Button onClick={() => update(s => {
@@ -125,7 +121,8 @@ export default function Planner({ selected = "", workouts = false }) {
       })}>Use these targets</Button></div>}
     {connected && !dashboard && !embedded && <Button onClick={() => nav('/settings')}>{team.coach ? 'Sharing with '+team.coach.name : 'Connect to a coach'} · Settings</Button>}
     {error && <p role="alert" className="card">{error}</p>}
-    {(!dashboard || member) && <>
+    {member && workouts && <CoachWeek member={member} request={request} busy={busy}/>}
+    {(!dashboard || (member && !workouts)) && <>
     <div className="card">
       <h3>{member ? 'Planning for ' + member.name : 'My day'}</h3>
       <input className="input" aria-label="Plan date" type="date" value={date} onChange={e => changeDate(e.target.value)} />
@@ -173,25 +170,7 @@ export default function Planner({ selected = "", workouts = false }) {
     })}
     {!workouts && <MealForm slots={slots} key={JSON.stringify([date, selected, editing?.id])} initial={editing} cancel={() => edit(null)}
       save={saveMeal} assigning={!!member} disabled={busy || !date} />}
-    {member && workouts && <div className="card">
-      <h3>Assign a workout</h3>
-      <p className="muted small">Build routines in Plan using catalogue exercises. A copy of the targets will be sent to {member.name}.</p>
-      <select className="input" aria-label="Routine" value={routineId} onChange={e => {setRoutine(e.target.value);setLoads({})}}>
-        <option value="">Choose a routine</option>
-        {S.routines.filter(r => r.ex.length).map(r => <option key={r.id} value={r.id}>{r.name} · {r.ex.length} exercises</option>)}
-      </select>
-      {routine?.ex.map((e,i) => e.min ? null : <label key={i}>{EXIDX[e.id]?.n} · target ({S.unit})
-        <input className="input" type="number" min="0" step="any" value={loads[i] ?? e.weight ?? ''} onChange={ev => setLoads({...loads,[i]:ev.target.value})}/>
-      </label>)}
-      <Button variant="primary" disabled={!routine || busy || !date} onClick={() => {
-        const [plan] = buildPlanBundle({ routines: [routine] }).routines
-        plan.ex.forEach((e,i) => { if (i in loads) e.weight = +loads[i] })
-        const existing = items.find(i => i.kind === 'workout')
-        if (existing && !window.confirm('Replace this date’s workout?')) return
-        request('assign', { override:existing?.id, item: { kind: 'workout', name: plan.name, date, exercises: plan.ex, unit: S.unit } })
-      }}>Assign workout</Button>
-      <Button onClick={() => nav('/plan')}>Manage my routine templates</Button>
-    </div>}
     </>}
+    {member && <Targets member={member} save={request} busy={busy}/>}
   </div>
 }

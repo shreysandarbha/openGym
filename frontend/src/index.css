@@ -942,3 +942,11 @@ h4.sec{
 .check-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .set-review {padding:12px 0;line-height:1.6;border-top:1px solid var(--surface-2);font-size:14px}
 .planner details p {white-space:pre-wrap;overflow-wrap:anywhere}
+
+.coach-week {display:grid;gap:12px;margin-bottom:18px}
+.coach-week .item {width:100%;text-align:left;color:var(--label)}
+.coach-week .ss {display:block}
+.coach-week .tag {max-width:50%;white-space:normal;overflow-wrap:anywhere}
+.coach-week .item[aria-expanded=true] .chev {transform:rotate(90deg)}
+.day-editor {display:grid;gap:12px;padding:16px;background:var(--surface-2);border-radius:16px;margin-top:4px}
+.day-editor label {display:grid;gap:6px}
