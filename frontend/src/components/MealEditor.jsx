@@ -36,7 +36,7 @@ export function MealSchedule({ slots, save, disabled, occupied }) {
 }
 
 const empty = () => ({food:'', qty:'', unit:'g'})
-export function MealForm({ slots, save, disabled, assigning, initial, cancel }) {
+export function MealForm({ children, slots, save, disabled, assigning, initial, cancel }) {
   const [rows, setRows] = useState(initial?.foods || [empty()])
   function change(i,field,value) {
     setRows(rows.map((r,k) => k === i ? {...r,[field]:value} : r))
@@ -74,6 +74,7 @@ export function MealForm({ slots, save, disabled, assigning, initial, cancel }) 
       <label>Calories (kcal)<input className="input" type="number" min="0" max="100000" name="kcal" defaultValue={initial?.kcal} required /></label>
       <label>Protein (g)<input className="input" type="number" min="0" max="100000" step="0.1" name="protein" defaultValue={initial?.protein} required /></label>
     </div>
+    {children}
     <Button variant="primary" disabled={disabled}>{assigning ? 'Assign meal' : 'Save meal'}</Button>
     {initial && <Button type="button" onClick={cancel}>Cancel edit</Button>}
   </form>

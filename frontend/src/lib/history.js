@@ -1,3 +1,4 @@
+import { onDate } from '../../../api/schedule.js'
 // Pure helpers over the state object S (ported 1:1 from the vanilla app).
 import { todayISO, isoOf, weekKey, fmtNum } from './format.js'
 import { isCardio, isBodyweightEq } from './exercises.js'
@@ -158,14 +159,26 @@ export function bestWeightFor(S, exId) {
   }))
   return best
 }
+export function coachWorkout(S,iso) {
+  return onDate(S.coachAssignments,iso).find(a => a.kind !== 'meal')
+}
 export function effectiveRoutineId(S, iso) {
+  const coach = coachWorkout(S,iso)
+  if (coach) return coach.kind==='rest' ? null : coach.id
   const ov = S.dayPlan[iso]
   if (ov === 'rest') return null
-  if (ov && S.routines.some(r => r.id === ov)) return ov
+  if (ov && S.routines.some(r => r.id === ov && !r.assignmentId)) return ov
   const wd = new Date(iso + 'T12:00:00').getDay()
   return S.week[wd] || null
 }
 export function effectiveRoutine(S, iso) {
+  const a = coachWorkout(S,iso)
+  if (a?.kind==='rest') return null
+  if (a) {
+    const ex = a.exercises.map(e => !e.weight || a.unit===S.unit ? e :
+      {...e,weight:Math.round(e.weight*(S.unit==='kg' ? 1/2.20462 : 2.20462)*10)/10})
+    return {id:a.id,assignmentId:a.id,name:a.name,emoji:'💪',ex}
+  }
   const id = effectiveRoutineId(S, iso)
   return id ? S.routines.find(r => r.id === id) || null : null
 }

@@ -154,3 +154,60 @@ test('weekly assignments keep future overrides and target settings isolated', ()
   assert.equal(rows.find(r=>r.date==='2026-09-15').name,'Rice');
   assert.equal(new Set(rows.map(r=>r.id)).size,3);
 });
+
+import {onDate, shift, dueAssignments} from './schedule.js';
+
+test('weekly rules are compact, isolate reports, preserve past weeks and allow rest exceptions', () => {
+  const {run,join} = setup();
+  join('c');
+  const workout = {kind:'workout',date:'2026-12-28',unit:'kg',name:'Push',exercises:[{id:'0025',sets:3,reps:10,weight:40}]};
+  const assign = (item,opts={}) => run('a','schedule',{memberId:'c',repeat:{mode:'weekly'},item,...opts});
+  const rows = () => run('c').assignments;
+  const day = n => onDate(rows(),shift(workout.date,n))[0];
+  assign(workout);
+  assert.equal(rows().length,1);
+  assert.equal(day(7*105).name,'Push');
+  assert.equal(day(1),undefined);
+  run('c','report',{id:day(0).id,done:true});
+  assert.equal(day(0).done,true);
+  assert.equal(day(7).done,false);
+  assign({kind:'rest',name:'Rest day',date:day(7).date},{id:day(7).id,scope:'once'});
+  assert.equal(day(7).kind,'rest');
+  assert.equal(day(14).name,'Push');
+  assign({...workout,name:'Pull',date:day(21).date},{id:day(21).id,scope:'future'});
+  assert.equal(day(14).name,'Push');
+  assert.equal(day(28).name,'Pull');
+  assert.equal(day(0).done,true);
+  assert.equal(dueAssignments(rows(),day(28).date).length,4);
+  assert.ok(run('b','schedule',{memberId:'c',item:workout,repeat:{mode:'daily'}}).error);
+});
+
+test('a full meal day can be repeated on selected weekdays with an inclusive end date', () => {
+  const {run,join}=setup();
+  join('c');
+  const memberId='c';
+  for (const slot of ['Lunch','Dinner']) run('a','schedule',{memberId,item:{...item,slot},repeat:{mode:'once'}});
+  const ids=run('c').assignments.map(a=>a.id);
+  const result=run('a','repeatDay',{memberId,date:item.date,ids,repeat:{mode:'selected',days:[2,4],until:'2026-09-08'}});
+  assert.ok(!result.error);
+  const meals=run('c').assignments;
+  assert.equal(onDate(meals,'2026-09-02').length,0);
+  assert.equal(onDate(meals,'2026-09-03').length,2);
+  assert.equal(onDate(meals,'2026-09-08').length,2);
+  assert.equal(onDate(meals,'2026-09-10').length,0);
+});
+
+test('fixed repeats respect legacy dates and invalid edits leave plans unchanged', () => {
+  const {run,join}=setup();
+  join('c');
+  const memberId='c';
+  run('a','assign',{memberId,item:{...item,date:'2026-09-08',name:'Original'}});
+  run('a','schedule',{memberId,item,repeat:{mode:'weeks',weeks:3}});
+  const rows=run('c').assignments;
+  assert.equal(onDate(rows,'2026-09-08')[0].name,'Original');
+  assert.equal(onDate(rows,'2026-09-15')[0].name,'Rice');
+  assert.equal(onDate(rows,'2026-09-22').length,0);
+  const id=onDate(rows,item.date)[0].id;
+  assert.ok(run('a','schedule',{memberId,item,id,scope:'future',repeat:{mode:'selected',days:[]}}).error);
+  assert.equal(onDate(rows,item.date)[0].id,id);
+});

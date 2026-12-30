@@ -1,3 +1,4 @@
+import { usePlanRefresh } from './store/coachPlan.js'
 import {Scope, Connections} from './components/Coaching.jsx'
 import { useEffect } from 'react'
 import { HashRouter, Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom'
@@ -41,6 +42,7 @@ function Shell() {
   const navigate = useNavigate()
   const loc = useLocation()
   const { S, user, ready } = useStore()
+  usePlanRefresh(user,loc.pathname)
   const isGuest = useStore(s => s.isGuest())
   const langV = useLang()   // re-renders the whole shell when the language (pack) changes
   useEffect(() => { setNav(navigate) }, [navigate])

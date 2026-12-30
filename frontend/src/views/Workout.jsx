@@ -1,3 +1,4 @@
+import { useScheduledState } from '../store/coachPlan.js'
 import { targetText } from '../lib/progress.js'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -19,7 +20,7 @@ import { glyphOf } from '../lib/glyphs.js'
 /* ---------- start chooser (no active workout) ---------- */
 function StartChooser() {
   const nav = useNavigate()
-  const S = useStore(s => s.S)
+  const S = useScheduledState()
   const todayR = effectiveRoutine(S, todayISO())
   const todayOvr = S.dayPlan[todayISO()] !== undefined
   const others = S.routines.filter(r => r !== todayR)

@@ -171,7 +171,7 @@ export function MemberStats({member}) {
   const [data,set] = useState(null)
   const [error,fail] = useState('')
   async function load() {
-    try { set(await send('progress',{memberId:member.id})); fail('') }
+    try { set(await send('progress',{memberId:member.id,through:todayISO()})); fail('') }
     catch(e) { set(null); fail(e.message) }
   }
   useEffect(() => { load() },[member.id])

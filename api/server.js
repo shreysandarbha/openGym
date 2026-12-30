@@ -1,3 +1,4 @@
+import { onDate } from './schedule.js';
 /* opengym-api — passkey (WebAuthn) auth + per-user state storage for openGym
    No framework, JSON-file storage, signed session cookies.               */
 import { coaching } from './coaching.js';
@@ -104,7 +105,7 @@ function cancelRestTimer(userId) {
 function effectiveRoutineId(S, iso) {
   const ov = S.dayPlan?.[iso];
   if (ov === 'rest') return null;
-  if (ov && S.routines?.some(r => r.id === ov)) return ov;
+  if (ov && S.routines?.some(r => r.id === ov && !r.assignmentId)) return ov;
   const wd = new Date(iso + 'T12:00:00').getDay();
   return S.week?.[wd] || null;
 }
@@ -129,9 +130,11 @@ setInterval(() => {
     if (!now || S.reminder.time !== now.hhmm) continue;
     if (user.lastReminder === now.date) continue;
     if ((S.workouts || []).some(w => w.d === now.date)) continue;
-    const rid = effectiveRoutineId(S, now.date);
+    const assigned = onDate(user.assignments,now.date).find(a => a.kind!=='meal');
+    if (assigned?.kind==='rest') continue;
+    const rid = assigned?.id || effectiveRoutineId(S, now.date);
     if (!rid) continue; // rest day — nothing planned
-    const routine = (S.routines || []).find(r => r.id === rid);
+    const routine = assigned || (S.routines || []).find(r => r.id === rid);
     console.log('reminder firing', user.id, rid);
     user.lastReminder = now.date;
     saveDb();

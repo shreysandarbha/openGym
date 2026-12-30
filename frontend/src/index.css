@@ -950,3 +950,9 @@ h4.sec{
 .coach-week .item[aria-expanded=true] .chev {transform:rotate(90deg)}
 .day-editor {display:grid;gap:12px;padding:16px;background:var(--surface-2);border-radius:16px;margin-top:4px}
 .day-editor label {display:grid;gap:6px}
+
+.meal-week {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.meal-week button,.week-title {color:var(--label);font-size:14px;font-weight:600;padding:10px 0;border-radius:12px}
+.meal-week button {background:var(--surface-2);font-size:12px}
+.meal-week b {display:block;margin-top:6px;font-size:16px}
+.meal-week button[aria-pressed=true] {background:var(--acc);color:#111}

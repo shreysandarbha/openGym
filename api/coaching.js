@@ -1,3 +1,4 @@
+import { recurrence, occurrence, exclude } from './schedule.js';
 import { permissions, sharedProgress } from './progress.js';
 import { randomBytes, randomUUID } from 'node:crypto';
 
@@ -10,6 +11,7 @@ function assignment(body) {
   if (!validText(name, 300) || typeof date !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(date)
       || !Number.isFinite(Date.parse(date)) || new Date(date).toISOString().slice(0, 10) !== date) return;
   const item = { id: randomUUID(), date, kind, name: name.trim() };
+  if (kind === 'rest') return item;
   if (kind === 'meal' && validText(slot,80) && amount(kcal) && amount(protein)) {
     const meal = { ...item, slot:slot.trim(), kcal, protein };
     if (body.foods !== undefined) {
@@ -67,7 +69,7 @@ export function coaching(users, user, body, save, read = () => null) {
     user.linkedAt ||= Date.now();
     user.sharing = permissions(body.sharing);
   } else if (action === 'progress' && member) {
-    return sharedProgress(member, read(member.id));
+    return sharedProgress(member, read(member.id), Date.now(), body.through);
   } else if (action === 'feedback' && member && member.sharing?.checkins && validText(body.text,1500)) {
     const check = sharedProgress(member, read(member.id)).checkins?.find(c => c.id === body.id);
     if (!check) return {error:'Check-in no longer shared'};
@@ -77,9 +79,46 @@ export function coaching(users, user, body, save, read = () => null) {
     if (![weight,kcal,protein].every(n => amount(n) && n > 0) || !['kg','lb'].includes(unit)) return {error:'Check target values'};
     member.targets = {weight,kcal,protein,unit};
   } else if (action === 'report' && !coach && user.coachId && typeof body.done === 'boolean') {
-    const item = user.assignments?.find(i => i.id === body.id);
-    if (!item) return { error: 'Assignment unavailable' };
-    item.done = body.done;
+    const item = occurrence(user.assignments || [],body.id);
+    if (!item || item.kind==='rest') return { error:'Assignment unavailable' };
+    if (item.series) {
+      const source = user.assignments.find(a => a.id===item.series);
+      const reports = new Set(source.reports);
+      if (body.done) reports.add(item.date);
+      else reports.delete(item.date);
+      source.reports = [...reports];
+    } else item.done = body.done;
+  } else if (action === 'repeatDay' && member) {
+    const rows = member.assignments || [];
+    if (!Array.isArray(body.ids) || !body.ids.length) return {error:'Select meals'};
+    const meals = [...new Set(body.ids)].map(id => occurrence(rows,id));
+    if (meals.some(m => !m || m.kind!=='meal' || m.done || m.date!==body.date)) return {error:'Refresh the meal plan'};
+    let rule;
+    try { rule = recurrence(body.date,body.repeat); }
+    catch(e) { return {error:e.message}; }
+    for (const m of meals) {
+      exclude(rows,m,'future');
+      rows.push({...assignment(m),rule:rule && {...rule}});
+    }
+  } else if (action === 'schedule' && member) {
+    const list = member.assignments ||= [];
+    const current = occurrence(list,body.id);
+    if (body.id && (!current || current.done)) return {error:'Refresh the plan before editing this assignment'};
+    const item = body.remove ? null : assignment(body.item || {});
+    if (!item && !(body.remove && current)) return {error:'Check the plan and use catalogue exercises only'};
+    const scope = body.scope === 'future' ? 'future' : 'once';
+    if (item) {
+      if (current && (current.date!==item.date || (current.kind==='meal')!==(item.kind==='meal')))
+        return {error:'Choose the original assignment date'};
+      if (item.date<'1970-01-01' || item.date>'9900-01-01') return {error:'Invalid start date'};
+      try { item.rule = current && scope==='once' ? null : recurrence(item.date,body.repeat); }
+      catch(e) { return {error:e.message}; }
+      if (!item.rule && list.some(a => !a.rule && a.date===item.date && a.id!==current?.id &&
+        (item.kind==='meal' ? a.kind==='meal' && a.slot===item.slot : a.kind!=='meal')))
+        return {error:'Edit the existing assignment for this date'};
+    }
+    if (current) exclude(list,current,scope);
+    if (item) list.push(item);
   } else if (action === 'slots' && member) {
     if (!Array.isArray(body.slots) || !body.slots.length || !body.slots.every(s => validText(s,80)))
       return { error: 'Enter meal names' };

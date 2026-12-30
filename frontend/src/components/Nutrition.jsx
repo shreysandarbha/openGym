@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useTeam } from '../store/coachPlan.js'
+import { onDate,shift } from '../../../api/schedule.js'
+import { useState } from 'react'
 import { useSearchParams, useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
-import { api } from '../lib/api.js'
 import { todayISO, isoOf } from '../lib/format.js'
 import { consumed, totals, orderedMeals } from '../lib/nutrition.js'
 import { Button, Segmented } from './ui.jsx'
@@ -43,21 +44,16 @@ export function Goals() {
 }
 
 export function TodayFood() {
-  const { S, user } = useStore()
+  const { S } = useStore()
   const nav = useNavigate()
-  const [team, setTeam] = useState(null)
+  const team = useTeam()
   const date = todayISO()
   const eaten = consumed(S, date)
-  useEffect(() => {
-    if (!user || user.role === 'coach') return
-    let active = true
-    api('/api/coaching').then(data => { if (active) setTeam(data) }).catch(() => { if (active) setTeam({offline:true}) })
-    return () => { active = false }
-  }, [user?.id, user?.role])
   const assigned = team?.assignments || []
-  const meals = orderedMeals([...(S.meals || []), ...assigned].filter(i => i.date === date), S.mealSlots || team?.coachSlots)
+  const meals = orderedMeals([...onDate(S.meals,date), ...onDate(assigned,date)], S.mealSlots || team?.coachSlots)
   const planned = totals(meals)
-  const updates = assigned.filter(i => i.date >= date && !i.done).sort((a,b) => a.date.localeCompare(b.date))
+  const updates = Array.from({length:7},(_,n)=>onDate(assigned,shift(date,n))).flat().filter(i =>
+    !i.done && i.kind!=='rest' && !S.foodLog?.some(l=>l.id===i.id) && !S.workouts.some(w=>w.assignmentId===i.id))
   return <div className="card food-summary">
     <div className="row between"><h2>Today's nutrition</h2><Button size="sm" onClick={() => nav('/plan/meals')}>Meal plan</Button></div>
     <div className="muted small">{eaten.count} eaten · {planned.count} planned ({planned.kcal} kcal)</div>

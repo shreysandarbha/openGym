@@ -1,3 +1,5 @@
+import { useScheduledState, useCoachPlan } from './store/coachPlan.js'
+import { effectiveRoutine, coachWorkout } from './lib/history.js'
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
@@ -704,9 +706,13 @@ function PlanImport({ bundle, close }) {
 
 /* ============================ day override / assign ============================ */
 function DayOverride({ iso, close }) {
-  const st = useStore(s => s.S)
+  const st = useScheduledState()
   const wd = new Date(iso + 'T12:00:00').getDay()
   const weeklyR = st.routines.find(r => r.id === st.week[wd])
+  const assigned = coachWorkout(st,iso)
+  if (assigned) return <><h3>{fmtDate(iso,true)} · {assigned.name}</h3>
+    <p>Assigned by your coach</p>
+    <Button onClick={() => {close();nav('/plan?date='+iso)}}>View week</Button></>
   const hasOvr = st.dayPlan[iso] !== undefined
   const effId = effectiveRoutineId(st, iso)
   const set = v => {
@@ -766,7 +772,7 @@ export const workoutDetailSheet = w => ui().openSheet(close => <WorkoutDetail w=
 
 /* ============================ calendar ============================ */
 function Calendar({ start, close }) {
-  const st = useStore(s => s.S)
+  const st = useScheduledState()
   const [cur, setCur] = useState(() => { const d = start ? new Date(start) : new Date(); d.setDate(1); return d })
   const y = cur.getFullYear(), mo = cur.getMonth()
   const byDay = {}
@@ -825,7 +831,11 @@ export function startFlow(routineId) {
 }
 export function beginWorkout(routineId, bw) {
   const st = S()
-  const r = routineId ? st.routines.find(x => x.id === routineId) : null
+  const {owner,team} = useCoachPlan.getState()
+  const coachAssignments = owner===useStore.getState().user?.id ? team?.assignments : []
+  const planned = effectiveRoutine({...st,coachAssignments},todayISO())
+  const r = routineId ? planned?.id===routineId ? planned : st.routines.find(x => x.id === routineId) : null
+  if (routineId && !r) { toast('Plan changed. Reopen today’s workout.'); return }
   // The prescription is applied as the session is built, so you walk up to the bar with the
   // right weight already on the screen instead of being told about it afterwards. `plan` is
   // kept on the entry purely so the workout can explain the number it chose.

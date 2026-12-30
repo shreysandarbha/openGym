@@ -1,3 +1,4 @@
+import { useTeam } from '../store/coachPlan.js'
 import Planner from './Planner.jsx'
 import { PlanTabs } from '../components/Nutrition.jsx'
 import { useNavigate } from 'react-router-dom'
@@ -10,6 +11,7 @@ import { Button } from '../components/ui.jsx'
 import { glyphOf, DEFAULT_GLYPH } from '../lib/glyphs.js'
 
 export default function Plan() {
+  const team = useTeam()
   const user = useStore(s => s.user)
   const nav = useNavigate()
   const S = useStore(s => s.S)
@@ -21,6 +23,7 @@ export default function Plan() {
     nav('/plan/r/' + r.id)
   }
 
+  const Schedule = team?.coach ? "details" : "div"
   return <>
     <div className="hdr">
       <div><h1>{t('Plan')}</h1><div className="sub">{t('Your weekly routine')}</div></div>
@@ -28,8 +31,8 @@ export default function Plan() {
     </div>
     <PlanTabs />
     {user && user.role !== "coach" && <Planner workouts/>}
-    <div className="cols"><div>
-      <h4 className="sec">{t('Week schedule')}</h4>
+    <div className="cols"><Schedule>
+      {team?.coach ? <summary className="sec">Personal schedule · unassigned days</summary> : <h4 className="sec">{t('Week schedule')}</h4>}
       <div className="list" style={{ display: 'flex', flexDirection: 'column' }}>
         {[1, 2, 3, 4, 5, 6, 0].map(d => {
           const r = S.routines.find(x => x.id === S.week[d])
@@ -39,7 +42,7 @@ export default function Plan() {
             <Icon name="chevronRight" className="chev" /></div>
         })}
       </div>
-    </div><div>
+    </Schedule><div>
       <div className="row between" style={{ marginTop: 22, marginBottom: 10 }}>
         <h4 className="sec" style={{ margin: 0 }}>{t('Routines')}</h4>
         <Button size="sm" variant="tinted" icon="plus" onClick={addRoutine}>{t('New')}</Button>

@@ -1,3 +1,4 @@
+import { useScheduledState } from '../store/coachPlan.js'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { effectiveRoutine } from '../lib/history.js'
@@ -8,7 +9,7 @@ import Icon from './Icon.jsx'
 export default function TabBar({ onStart }) {
   const nav = useNavigate()
   const loc = useLocation()
-  const S = useStore(s => s.S)
+  const S = useScheduledState()
   const user = useStore(s => s.user)
   const isGuest = useStore(s => s.isGuest())
   if (!user && !isGuest) return null

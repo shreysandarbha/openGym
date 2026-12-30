@@ -1,3 +1,4 @@
+import { dueAssignments,validDate } from './schedule.js'
 const fields = ['weight','measurements','fat','sessions','sets','notes','nutrition','checkins','photos','history']
 export const permissions = input => Object.fromEntries(fields.map(k => [k,input?.[k] === true]))
 const pick = (record, keys) => Object.fromEntries(keys.filter(k => ['number','string','boolean'].includes(typeof record?.[k])).map(k => [k,record[k]]))
@@ -5,9 +6,11 @@ const dimensions = ['neck','shoulders','chest','waist','abdomen','hips','bicepsL
 const prescription = ['id','sets','reps','weight','min','speed','sec','mode','bodyweight','side']
 
 // Build a fresh, category-specific response on each read. Never expose raw profile state.
-export function sharedProgress(member, state, now = Date.now()) {
+export function sharedProgress(member, state, now = Date.now(), through) {
   const p = permissions(member.sharing)
-  const data = { assignments:(member.assignments || []).map(a => pick(a,['id','kind','date','done'])), sharing:p, feedback:member.feedback || [], targets:member.targets }
+  const today = new Date(now).toISOString().slice(0,10)
+  const end = validDate(through) && Math.abs(Date.parse(through)-now)<172800000 ? through : today
+  const data = { assignments:dueAssignments(member.assignments,end), sharing:p, feedback:member.feedback || [], targets:member.targets }
   const since = member.linkedAt || now
   const visible = (rows,time,date) => (Array.isArray(rows) ? rows : []).filter(row => row && (p.history ||
     (row[time] >= since && row[date] >= (member.linkDate || new Date(since).toISOString().slice(0,10)))))

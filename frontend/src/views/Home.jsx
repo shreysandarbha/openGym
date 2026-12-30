@@ -1,3 +1,5 @@
+import { weekDates } from '../lib/coachWeek.js'
+import { useScheduledState } from '../store/coachPlan.js'
 import { TodayFood } from '../components/Nutrition.jsx'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -14,7 +16,7 @@ import { glyphOf } from '../lib/glyphs.js'
 // Home = what to do now + a quick glance. Deep charts & history live in Stats.
 export default function Home() {
   const nav = useNavigate()
-  const S = useStore(s => s.S)
+  const S = useScheduledState()
   const user = useStore(s => s.user)
   const [weekOffset, setWeekOffset] = useState(0)
 
@@ -40,7 +42,7 @@ export default function Home() {
   const wkLabel = weekOffset === 0 ? t('This week') : `${monday.getDate()} ${monday.toLocaleDateString(dateLocale(), { month: 'short' })} – ${sunday.getDate()} ${sunday.toLocaleDateString(dateLocale(), { month: 'short' })}`
 
   const wThisWeek = S.workouts.filter(w => weekKey(w.d) === weekKey(todayISO())).length
-  const plannedPerWeek = Object.keys(S.week).filter(k => S.week[k]).length
+  const plannedPerWeek = weekDates(todayISO()).filter(d => effectiveRoutineId(S,d)).length
   const bwPoints = S.bodyweight.slice(-30).map(b => ({ t: b.t || new Date(b.d).getTime(), y: b.w, d: b.d }))
 
   // today's session shown right under the week strip
@@ -77,7 +79,7 @@ export default function Home() {
     </div>
 
     <TodayFood />
-    {!S.routines.length && !S.active && (
+    {!S.routines.length && !S.coachAssignments?.length && !S.active && (
       <div className="card">
         <div className="row" style={{ gap: 10, marginBottom: 6 }}>
           <span className="lrow-i"><Icon name="sparkles" /></span>
