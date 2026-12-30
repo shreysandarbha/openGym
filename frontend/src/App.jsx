@@ -1,3 +1,4 @@
+import {Scope, Connections} from './components/Coaching.jsx'
 import { useEffect } from 'react'
 import { HashRouter, Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom'
 import { useStore } from './store/useStore.js'
@@ -69,13 +70,13 @@ function Shell() {
           {!authed ? <Login /> : (
             <Routes>
               <Route path="/planner" element={<Navigate replace to={user?.role === "coach" ? "/coach" : "/plan/meals"} />} />
-              <Route path="/plan/meals" element={<Planner key="personal" />} />
-              <Route path="/coach" element={user?.role === "coach" ? <Planner key="dashboard" dashboard /> : <Navigate replace to="/home" />} />
+              <Route path="/plan/meals" element={<Scope meals><Planner key="personal" /></Scope>} />
+              <Route path="/coach" element={user?.role === "coach" ? <Connections dashboard /> : <Navigate replace to="/home" />} />
               <Route path="/home" element={<Home />} />
-              <Route path="/plan" element={<Plan />} />
+              <Route path="/plan" element={<Scope><Plan /></Scope>} />
               <Route path="/plan/r/:id" element={<RoutineEdit />} />
               <Route path="/workout" element={<Workout />} />
-              <Route path="/stats" element={<Stats />} />
+              <Route path="/stats" element={<Scope stats><Stats /></Scope>} />
               <Route path="/history" element={<History />} />
               <Route path="/library" element={<Library />} />
               <Route path="/settings" element={<Settings />} />

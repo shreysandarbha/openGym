@@ -95,3 +95,62 @@ test('a coach can plan more than six meals and store multiple portions per membe
   run('c','unlink');
   assert.equal(run('c').coachSlots,undefined);
 });
+
+test('sharing is scoped, opt-in, revocable and never survives unlink', () => {
+  const {users,join,run} = setup();
+  join('c');
+  const c = users[2], date=c.linkDate, time=c.linkedAt+100;
+  const state = {
+    bodyweight:[{t:time,d:date,w:70}],
+    checkins:[{id:'one',date,created:time,weight:70,height:175,waist:82,fat:16,energy:4,message:'Hi',photo:'data:image/jpeg;base64,AAA'}],
+    workouts:[{d:date,start:time,name:'Lift',notes:'private',assignmentId:'test',entries:[{id:'0025',target:{weight:40},sets:[{done:true,w:42.5,r:12},{done:false,w:90}]}]},
+      {d:'2020-01-01',start:time,name:'Old',entries:[]},{d:date,start:time-200,name:'Earlier',entries:[]}],
+    foodLog:[{loggedAt:time,date,name:'Dinner',kcal:350}]
+  };
+  const read = (actor=0,action='progress') => coaching(users,users[actor],{action,memberId:'c',id:'one',text:'Nice'},()=>{},()=>state);
+  const share = sharing => run('c','sharing',{coachId:'a',sharing});
+  assert.ok(read(1).error);
+  assert.equal(read().workouts,undefined);
+  assert.ok(read(0,'feedback').error);
+  share({sets:true});
+  const result=read();
+  assert.equal(result.workouts.length,1);
+  assert.equal(result.workouts[0].notes,undefined);
+  assert.equal(result.workouts[0].assignmentId,undefined);
+  assert.deepEqual(result.workouts[0].entries[0].sets,[{done:true,w:42.5,r:12}]);
+  assert.equal(result.checkins,undefined);
+  assert.equal(result.bodyweight,undefined);
+  assert.equal(result.foodLog,undefined);
+  share({weight:true,checkins:true});
+  assert.deepEqual(read().checkins[0],{id:'one',date,weight:70,height:175,energy:4,message:'Hi'});
+  assert.equal(read().workouts,undefined);
+  read(0,'feedback');
+  assert.equal(run('c').feedback[0].text,'Nice');
+  share({photos:true,notes:true,history:true});
+  assert.equal(read().workouts.length,3);
+  assert.equal(read().workouts[0].entries,undefined);
+  assert.deepEqual(read().checkins[0],{id:'one',date,photo:state.checkins[0].photo});
+  share({sessions:true,nutrition:true});
+  assert.equal(read().workouts[0].assignmentId,'test');
+  assert.equal(read().foodLog[0].kcal,350);
+  run('c','unlink');
+  assert.ok(read().error);
+  join('c');
+  assert.equal(read().workouts,undefined);
+  assert.deepEqual(read().feedback,[]);
+});
+
+test('weekly assignments keep future overrides and target settings isolated', () => {
+  const {run,join}=setup();
+  join('c'); join('d');
+  run('a','targets',{memberId:'c',unit:'kg',weight:70,kcal:2000,protein:100});
+  assert.equal(run('c').targets.weight,70);
+  assert.equal(run('d').targets,undefined);
+  run('a','assign',{memberId:'c',item:{...item,name:'Override',date:'2026-09-08'}});
+  run('a','assign',{memberId:'c',weeks:3,item});
+  const rows=run('c').assignments;
+  assert.equal(rows.length,3);
+  assert.equal(rows.find(r=>r.date==='2026-09-08').name,'Override');
+  assert.equal(rows.find(r=>r.date==='2026-09-15').name,'Rice');
+  assert.equal(new Set(rows.map(r=>r.id)).size,3);
+});

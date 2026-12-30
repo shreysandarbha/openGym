@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useSearchParams, useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { api } from '../lib/api.js'
 import { todayISO, isoOf } from '../lib/format.js'
@@ -7,8 +7,9 @@ import { consumed, totals, orderedMeals } from '../lib/nutrition.js'
 import { Button, Segmented } from './ui.jsx'
 
 export function PlanTabs({ meals = false }) {
+  const [params] = useSearchParams()
   const nav = useNavigate()
-  return <div style={{marginBottom:16}}><Segmented value={meals ? '/plan/meals' : '/plan'} onChange={v => nav(v)}
+  return <div style={{marginBottom:16}}><Segmented value={meals ? '/plan/meals' : '/plan'} onChange={v => nav(v + (params.has('member') ? '?member=' + encodeURIComponent(params.get('member')) : ''))}
     options={[{value:'/plan',label:'Workout plan'}, {value:'/plan/meals',label:'Meal plan'}]} /></div>
 }
 
@@ -65,7 +66,7 @@ export function TodayFood() {
     {!S.foodGoals && <button className="food-link" onClick={() => nav('/plan/meals')}>Set daily targets →</button>}
     {meals.map(m => <div key={m.id} className="small">{S.foodLog?.some(l => l.id === m.id) ? '✓ ' : ''}<b>{m.slot}</b> · {m.name}</div>)}
     {team?.offline && <div className="muted small">Coach updates unavailable</div>}
-    {team?.coach && <button className="food-link" onClick={() => nav('/plan/meals?date=' + (updates[0]?.date || date))}>
+    {team?.coach && <button className="food-link" onClick={() => nav((updates[0]?.kind === 'workout' ? '/plan?date=' : '/plan/meals?date=') + (updates[0]?.date || date))}>
       {team.coach.name} · {updates.length ? 'Next · ' + updates[0].name : 'View assignments'} →</button>}
   </div>
 }

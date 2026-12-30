@@ -37,6 +37,7 @@ export default function RoutineEdit() {
   const unitFirst = new Set(units.filter(u => u.length > 1).map(u => u[0]))
   const inSS = new Set(units.filter(u => u.length > 1).flat())
 
+  if (r.assignmentId) return <div className="narrow card"><h2>{r.name}</h2><p>Coach prescription · Read only</p>{r.ex.map((e,i) => <p key={i}>{exOr(e.id).n} · {e.sets} × {e.sec ? e.sec+" sec" : e.min ? e.min+" min" : e.reps+" reps"} {e.weight ? e.weight+" "+S.unit : ""}</p>)}<Button onClick={() => nav("/plan")}>Back to Plan</Button></div>
   return <div className="narrow">
     <div className="hdr">
       <button className="iconbtn" onClick={() => nav('/plan')} aria-label={t('Plan')}><Icon name="chevronLeft" /></button>

@@ -935,3 +935,10 @@ h4.sec{
 .planner .hdr h1 {font-size:clamp(22px,7vw,32px)}
 .food-row {display:grid;gap:8px;padding:12px;border-radius:12px;background:var(--surface-2);grid-template-columns:minmax(0,1fr)}
 .planner .row .input {min-width:0}
+.profile-select {display:block;max-width:640px;margin:0 auto 16px;font-size:14px;color:var(--label-2)}
+.profile-select select {width:100%;margin-top:6px}
+.planner summary,.narrow summary {cursor:pointer;color:var(--acc);padding:10px 0;font-weight:600}
+.planner input[type=checkbox] {width:21px;height:21px;flex-shrink:0;accent-color:var(--acc)}
+.check-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.set-review {padding:12px 0;line-height:1.6;border-top:1px solid var(--surface-2);font-size:14px}
+.planner details p {white-space:pre-wrap;overflow-wrap:anywhere}

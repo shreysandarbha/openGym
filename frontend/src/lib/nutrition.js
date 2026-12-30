@@ -12,7 +12,7 @@ export function logMeal(state, meal, eaten) {
   state.foodLog = (state.foodLog || []).filter(m => m.id !== meal.id)
   if (eaten) {
     const { id, name, date, slot, foods, kcal, protein } = meal
-    state.foodLog.push({ id, name, date, slot, foods, kcal, protein, kind: 'meal' })
+    state.foodLog.push({ loggedAt:Date.now(), id, name, date, slot, foods, kcal, protein, kind: 'meal' })
   }
 }
 

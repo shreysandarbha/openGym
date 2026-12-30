@@ -27,7 +27,7 @@ function loadState() {
   return clone(DEF)
 }
 
-const hasData = st => !!(st.mealSlots?.length || st.foodGoals || st.foodLog?.length || st.meals?.length || (st.workouts || []).length || (st.routines || []).length || (st.bodyweight || []).length)
+const hasData = st => !!(st.checkins?.length || st.mealSlots?.length || st.foodGoals || st.foodLog?.length || st.meals?.length || (st.workouts || []).length || (st.routines || []).length || (st.bodyweight || []).length)
 
 export const useStore = create((set, get) => {
   let pushTm = null

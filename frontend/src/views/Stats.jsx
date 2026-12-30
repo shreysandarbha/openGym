@@ -1,3 +1,4 @@
+import { PersonalProgress } from '../components/Progress.jsx'
 import { FoodStats } from '../components/Nutrition.jsx'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -206,6 +207,7 @@ export default function Stats() {
       <div className="tile"><div className="l"><Icon name="scale" />{t('Weight 30d')}</div><div className="v" style={{ fontSize: 22, color: bwDelta30 === null ? 'inherit' : bwDeltaColor(bwDelta30, (lastBW(S) || {}).w || 0) }}>{bwDelta30 === null ? '—' : (bwDelta30 > 0 ? '+' : '') + fmtNum(bwDelta30) + ' ' + S.unit}</div></div>
     </div>
 
+    <PersonalProgress />
     <FoodStats />
     <div className="card">
       <h2>{t('Activity — last 12 months')} <span className="dim" style={{ textTransform: 'none', letterSpacing: 0 }}>· {t('by time trained')}</span></h2>

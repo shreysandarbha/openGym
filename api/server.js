@@ -258,7 +258,7 @@ const routes = {
     const body = method === 'POST' ? await readBody(req) : {};
     const user = readSession(req);
     if (!user) return json(res, 401, { error: 'Sign in again' });
-    const result = coaching(db.users, user, method === 'POST' ? body : {}, saveDb);
+    const result = coaching(db.users, user, method === 'POST' ? body : {}, saveDb, readState);
     json(res, result.error ? 400 : 200, result);
   }])),
   'GET /api/health': async (req, res) => json(res, 200, { ok: true, users: db.users.length }),

@@ -1,3 +1,4 @@
+import { permissions, sharedProgress } from './progress.js';
 import { randomBytes, randomUUID } from 'node:crypto';
 
 const validText = (v, max) => typeof v === 'string' && v.trim() && v.length <= max;
@@ -39,7 +40,7 @@ function assignment(body) {
 }
 
 // Only the member owns the link. Assignments live outside device-synced state.
-export function coaching(users, user, body, save) {
+export function coaching(users, user, body, save, read = () => null) {
   const coach = user.role === 'coach';
   const members = coach ? users.filter(u => u.coachId === user.id && !u.disabled) : [];
   const member = members.find(u => u.id === body?.memberId);
@@ -51,12 +52,30 @@ export function coaching(users, user, body, save) {
       && u.link.code === String(body.code).trim().toLowerCase());
     if (!owner) return { error: 'Invalid or expired coach code' };
     user.coachId = owner.id;
+    user.linkedAt = Date.now();
+    user.linkDate = /^\d{4}-\d{2}-\d{2}$/.test(body.date) ? body.date : new Date().toISOString().slice(0,10);
+    user.sharing = {};
+
     delete owner.link;
   } else if (action === 'unlink' && (member || (!coach && user.coachId))) {
     const target = member || user;
     delete target.coachId;
     delete target.assignments;
     delete target.coachSlots;
+    for (const k of ['sharing','linkedAt','linkDate','feedback','targets']) delete target[k];
+  } else if (action === 'sharing' && !coach && user.coachId && body.coachId === user.coachId) {
+    user.linkedAt ||= Date.now();
+    user.sharing = permissions(body.sharing);
+  } else if (action === 'progress' && member) {
+    return sharedProgress(member, read(member.id));
+  } else if (action === 'feedback' && member && member.sharing?.checkins && validText(body.text,1500)) {
+    const check = sharedProgress(member, read(member.id)).checkins?.find(c => c.id === body.id);
+    if (!check) return {error:'Check-in no longer shared'};
+    (member.feedback ||= []).push({id:check.id,text:body.text.trim(),date:check.date});
+  } else if (action === 'targets' && member) {
+    const {weight,kcal,protein,unit} = body;
+    if (![weight,kcal,protein].every(n => amount(n) && n > 0) || !['kg','lb'].includes(unit)) return {error:'Check target values'};
+    member.targets = {weight,kcal,protein,unit};
   } else if (action === 'report' && !coach && user.coachId && typeof body.done === 'boolean') {
     const item = user.assignments?.find(i => i.id === body.id);
     if (!item) return { error: 'Assignment unavailable' };
@@ -75,7 +94,18 @@ export function coaching(users, user, body, save) {
     if (body.replace && (!previous || previous.done || previous.kind !== 'meal' || item.kind !== 'meal'))
       return { error: 'Cannot edit this assignment. Refresh the dashboard.' };
     if (previous) list[list.indexOf(previous)] = { ...item, id:previous.id };
-    else list.push(item);
+    else {
+      const weeks = body.weeks ?? 1;
+      if (!Number.isInteger(weeks) || weeks < 1 || weeks > 52) return {error:'Choose 1 to 52 weeks'};
+      for (let i=0; i<weeks; i++) {
+        const date = new Date(Date.parse(item.date)+i*604800000).toISOString().slice(0,10);
+        const existing = list.find(a => a.date === date && a.kind === item.kind && a.slot === item.slot);
+        if (!existing) list.push({...item,date,id:randomUUID()});
+        else if (i === 0 && !existing.done && body.override === existing.id)
+          list[list.indexOf(existing)] = {...item,date};
+        else if (i === 0) return {error:'Already assigned. Edit or remove this date first.'};
+      }
+    }
   } else if (action === 'remove' && member) {
     member.assignments = (member.assignments || []).filter(i => i.id !== body.id);
   } else if (action !== undefined) return { error: 'Action unavailable for this account or member' };
@@ -83,9 +113,9 @@ export function coaching(users, user, body, save) {
   if (coach) return {
     code: user.link?.expires > Date.now() ? user.link.code : null,
     members: members.filter(m => m.coachId === user.id).map(m => ({
-      ...publicProfile(m), coachSlots:m.coachSlots, assignments: m.assignments || []
+      ...publicProfile(m), sharing:permissions(m.sharing), targets:m.targets, coachSlots:m.coachSlots, assignments: m.assignments || []
     }))
   };
   const owner = users.find(u => u.id === user.coachId);
-  return { coachSlots:user.coachSlots, coach: owner && publicProfile(owner), assignments: user.assignments || [] };
+  return { sharing:permissions(user.sharing), targets:user.targets, feedback:user.feedback || [], coachSlots:user.coachSlots, coach: owner && publicProfile(owner), assignments: user.assignments || [] };
 }
