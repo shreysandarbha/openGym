@@ -50,6 +50,7 @@ export default function Home() {
       <div><h1>{user ? t('Hi {0}', user.name) : 'openGym'}</h1><div className="sub">{today.toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}</div></div>
       <button className="iconbtn" onClick={() => nav('/settings')} aria-label={t('Settings')}><Icon name="gear" /></button>
     </div>
+    <div style={{ marginBottom: 14 }}><Button onClick={() => nav("/planner")}>{user?.role === "coach" ? "Coach · Members and plans" : user ? "Meals and coach assignments" : "Meal planner"}</Button></div>
 
     <div className="card">
       <div className="row between" style={{ marginBottom: 8 }}>
