@@ -1,3 +1,4 @@
+import { TodayFood } from '../components/Nutrition.jsx'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
@@ -50,7 +51,7 @@ export default function Home() {
       <div><h1>{user ? t('Hi {0}', user.name) : 'openGym'}</h1><div className="sub">{today.toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}</div></div>
       <button className="iconbtn" onClick={() => nav('/settings')} aria-label={t('Settings')}><Icon name="gear" /></button>
     </div>
-    <div style={{ marginBottom: 14 }}><Button onClick={() => nav("/planner")}>{user?.role === "coach" ? "Coach · Members and plans" : user ? "Meals and coach assignments" : "Meal planner"}</Button></div>
+    {user?.role === "coach" && <div style={{ marginBottom: 14 }}><Button onClick={() => nav("/coach")}>Coach dashboard</Button></div>}
 
     <div className="card">
       <div className="row between" style={{ marginBottom: 8 }}>
@@ -75,6 +76,7 @@ export default function Home() {
       </div>
     </div>
 
+    <TodayFood />
     {!S.routines.length && !S.active && (
       <div className="card">
         <div className="row" style={{ gap: 10, marginBottom: 6 }}>

@@ -58,3 +58,40 @@ test('rejects malformed plans', () => {
   }
   assert.deepEqual(run('c').assignments,[]);
 });
+
+test('only the assigned member can share and retract completion', () => {
+  const { run, join } = setup();
+  join('c'); join('d');
+  run('a','assign',{ memberId:'c', item:{...item, done:true} });
+  const [task] = run('c').assignments;
+  assert.ok(!task.done);
+  const report = { id:task.id, done:true };
+  for (const actor of ['a','b','d']) assert.ok(run(actor,'report',report).error);
+  run('c','report',report);
+  assert.equal(run('a').members[0].assignments[0].done,true);
+  run('c','report',{...report, done:false});
+  assert.equal(run('a').members[0].assignments[0].done,false);
+});
+
+test('a coach can plan more than six meals and store multiple portions per member', () => {
+  const {run,join} = setup();
+  join('c'); join('d');
+  const slots = Array.from({length:9},(_,i) => 'Meal '+(i+1));
+  const foods = [{food:'Rice',qty:100,unit:'g'},{food:'Paneer',qty:200,unit:'g'},{food:'Beans',qty:50,unit:'g'}];
+  const plan = { ...item, slot:slots[8], foods };
+  assert.ok(run('b','slots',{memberId:'c',slots}).error);
+  run('a','slots',{memberId:'c',slots});
+  assert.deepEqual(run('c').coachSlots,slots);
+  assert.equal(run('d').coachSlots,undefined);
+  run('a','assign',{memberId:'c', item:plan});
+  const [meal] = run('c').assignments;
+  assert.deepEqual(meal.foods,foods);
+  for (const invalid of [[],[{food:'Eggs',qty:0,unit:'piece'}],[null]]) {
+    assert.ok(run('a','assign',{memberId:'c',item:{...plan,foods:invalid}}).error);
+  }
+  run('a','assign',{memberId:'c',replace:meal.id,item:{...plan,foods:foods.slice(1)}});
+  assert.equal(run('c').assignments.length,1);
+  assert.equal(run('c').assignments[0].foods.length,2);
+  run('c','unlink');
+  assert.equal(run('c').coachSlots,undefined);
+});

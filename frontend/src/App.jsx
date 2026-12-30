@@ -68,7 +68,9 @@ function Shell() {
         <ErrorBoundary>
           {!authed ? <Login /> : (
             <Routes>
-              <Route path="/planner" element={<Planner />} />
+              <Route path="/planner" element={<Navigate replace to={user?.role === "coach" ? "/coach" : "/plan/meals"} />} />
+              <Route path="/plan/meals" element={<Planner key="personal" />} />
+              <Route path="/coach" element={user?.role === "coach" ? <Planner key="dashboard" dashboard /> : <Navigate replace to="/home" />} />
               <Route path="/home" element={<Home />} />
               <Route path="/plan" element={<Plan />} />
               <Route path="/plan/r/:id" element={<RoutineEdit />} />

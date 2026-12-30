@@ -923,3 +923,15 @@ h4.sec{
 .planner .input { min-width: 0; width: 100% }
 .planner .chip { color: var(--acc); padding: 8px }
 .planner h3 { margin: 0; white-space: pre-line }
+.food-summary,.food-goals {display:grid;gap:12px;overflow-wrap:anywhere}
+.food-summary h2 {margin:0}
+.food-meter {font-size:14px}
+.food-summary progress {display:block;width:100%;min-width:0;height:8px;accent-color:var(--acc);border:0;border-radius:8px;overflow:hidden}
+.food-meter progress {margin-top:6px}
+.food-summary progress::-webkit-progress-bar {background:var(--surface-2)}
+.food-summary progress::-webkit-progress-value {background:var(--acc);border-radius:8px}
+.food-day {display:grid;align-items:center;grid-template-columns:34px 1fr auto;gap:10px}
+.food-link {color:var(--acc);text-align:left;line-height:1.4;overflow-wrap:anywhere}
+.planner .hdr h1 {font-size:clamp(22px,7vw,32px)}
+.food-row {display:grid;gap:8px;padding:12px;border-radius:12px;background:var(--surface-2);grid-template-columns:minmax(0,1fr)}
+.planner .row .input {min-width:0}

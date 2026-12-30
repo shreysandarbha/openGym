@@ -9,8 +9,15 @@ function assignment(body) {
   if (!validText(name, 300) || typeof date !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(date)
       || !Number.isFinite(Date.parse(date)) || new Date(date).toISOString().slice(0, 10) !== date) return;
   const item = { id: randomUUID(), date, kind, name: name.trim() };
-  if (kind === 'meal' && ['Breakfast','Lunch','Dinner','Snack'].includes(slot)
-      && amount(kcal) && amount(protein)) return { ...item, slot, kcal, protein };
+  if (kind === 'meal' && validText(slot,80) && amount(kcal) && amount(protein)) {
+    const meal = { ...item, slot:slot.trim(), kcal, protein };
+    if (body.foods !== undefined) {
+      if (!Array.isArray(body.foods) || !body.foods.length || !body.foods.every(r =>
+        validText(r?.food,120) && validText(r.unit,32) && Number.isFinite(r.qty) && r.qty > 0)) return;
+      meal.foods = body.foods.map(r => ({ food:r.food.trim(), qty:r.qty, unit:r.unit.trim() }));
+    }
+    return meal;
+  }
   if (kind !== 'workout' || !['kg','lb','lbs'].includes(unit) || !Array.isArray(exercises)
       || !exercises.length || exercises.length > 100) return;
   const ex = [];
@@ -49,10 +56,26 @@ export function coaching(users, user, body, save) {
     const target = member || user;
     delete target.coachId;
     delete target.assignments;
+    delete target.coachSlots;
+  } else if (action === 'report' && !coach && user.coachId && typeof body.done === 'boolean') {
+    const item = user.assignments?.find(i => i.id === body.id);
+    if (!item) return { error: 'Assignment unavailable' };
+    item.done = body.done;
+  } else if (action === 'slots' && member) {
+    if (!Array.isArray(body.slots) || !body.slots.length || !body.slots.every(s => validText(s,80)))
+      return { error: 'Enter meal names' };
+    const slots = body.slots.map(s => s.trim());
+    if (new Set(slots.map(s => s.toLowerCase())).size !== slots.length) return { error: 'Duplicate meals' };
+    member.coachSlots = slots;
   } else if (action === 'assign' && member) {
     const item = assignment(body.item || {});
     if (!item) return { error: 'Check the date, meal details or routine. Use catalogue exercises only.' };
-    (member.assignments ||= []).push(item);
+    const list = member.assignments ||= [];
+    const previous = list.find(a => a.id === body.replace);
+    if (body.replace && (!previous || previous.done || previous.kind !== 'meal' || item.kind !== 'meal'))
+      return { error: 'Cannot edit this assignment. Refresh the dashboard.' };
+    if (previous) list[list.indexOf(previous)] = { ...item, id:previous.id };
+    else list.push(item);
   } else if (action === 'remove' && member) {
     member.assignments = (member.assignments || []).filter(i => i.id !== body.id);
   } else if (action !== undefined) return { error: 'Action unavailable for this account or member' };
@@ -60,9 +83,9 @@ export function coaching(users, user, body, save) {
   if (coach) return {
     code: user.link?.expires > Date.now() ? user.link.code : null,
     members: members.filter(m => m.coachId === user.id).map(m => ({
-      ...publicProfile(m), assignments: m.assignments || []
+      ...publicProfile(m), coachSlots:m.coachSlots, assignments: m.assignments || []
     }))
   };
   const owner = users.find(u => u.id === user.coachId);
-  return { coach: owner && publicProfile(owner), assignments: user.assignments || [] };
+  return { coachSlots:user.coachSlots, coach: owner && publicProfile(owner), assignments: user.assignments || [] };
 }
